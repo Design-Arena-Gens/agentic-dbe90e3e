@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Reminder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 400px;
+            width: 100%;
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .chat {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .message {
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 80%;
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .bot {
+            background: #f0f0f0;
+            align-self: flex-start;
+        }
+        .user {
+            background: #667eea;
+            color: white;
+            align-self: flex-end;
+        }
+        .input-area {
+            padding: 15px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+        }
+        input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #eee;
+            border-radius: 25px;
+            outline: none;
+            font-size: 14px;
+        }
+        input:focus {
+            border-color: #667eea;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        .stats {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            text-align: center;
+            border-top: 1px solid #eee;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .stat {
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💧 Water Reminder</h1>
+            <p>Stay hydrated, stay healthy!</p>
+        </div>
+        <div class="chat" id="chat"></div>
+        <div class="stats">
+            <div class="stats-grid">
+                <div class="stat">
+                    <div class="stat-value" id="cups">0</div>
+                    <div class="stat-label">Cups Today</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="ml">0ml</div>
+                    <div class="stat-label">Total Volume</div>
+                </div>
+            </div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="input" placeholder="Type a message..." autocomplete="off">
+            <button onclick="send()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        let cups = 0;
+        let ml = 0;
+        let lastReminder = Date.now();
+        let reminderInterval = 60 * 60 * 1000; // 1 hour
+
+        function addMessage(text, isUser) {
+            const chat = document.getElementById('chat');
+            const msg = document.createElement('div');
+            msg.className = `message ${isUser ? 'user' : 'bot'}`;
+            msg.textContent = text;
+            chat.appendChild(msg);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function updateStats() {
+            document.getElementById('cups').textContent = cups;
+            document.getElementById('ml').textContent = ml + 'ml';
+        }
+
+        function logWater(amount = 250) {
+            cups++;
+            ml += amount;
+            updateStats();
+        }
+
+        function getBotResponse(input) {
+            const lower = input.toLowerCase();
+
+            if (lower.match(/hello|hi|hey/)) {
+                return "Hi! I'm here to help you stay hydrated. Type 'drank' to log water, 'goal' to check progress, or 'remind' to set reminders!";
+            } else if (lower.match(/drank|drink|water|had/)) {
+                logWater(250);
+                const responses = [
+                    "Great job! 💧 Keep it up!",
+                    "Awesome! You're doing great! 🎉",
+                    "Nice! Stay hydrated! 💪",
+                    "Perfect! Your body thanks you! ✨"
+                ];
+                return responses[Math.floor(Math.random() * responses.length)];
+            } else if (lower.match(/goal|progress|status|how/)) {
+                const target = 2000;
+                const percent = Math.min(100, Math.round((ml / target) * 100));
+                if (ml >= target) {
+                    return `🎉 Amazing! You've reached your 2L goal! (${ml}ml / ${target}ml - ${percent}%)`;
+                } else {
+                    return `You're at ${ml}ml out of ${target}ml (${percent}%). ${target - ml}ml to go! Keep it up! 💪`;
+                }
+            } else if (lower.match(/remind|reminder|alert/)) {
+                return "I'll remind you every hour to drink water! Type 'drank' whenever you have a glass of water. 💧";
+            } else if (lower.match(/reset|clear|start over/)) {
+                cups = 0;
+                ml = 0;
+                updateStats();
+                return "Stats reset! Let's start fresh for today! 💧";
+            } else if (lower.match(/help|what|how/)) {
+                return "Commands: 'drank' (log water), 'goal' (check progress), 'remind' (set reminder), 'reset' (clear stats). Just chat naturally!";
+            } else {
+                return "I'm your water reminder buddy! Type 'drank' when you drink water, or 'help' for more commands. 💧";
+            }
+        }
+
+        function send() {
+            const input = document.getElementById('input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            addMessage(text, true);
+            input.value = '';
+
+            setTimeout(() => {
+                const response = getBotResponse(text);
+                addMessage(response, false);
+            }, 300);
+        }
+
+        document.getElementById('input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') send();
+        });
+
+        // Auto reminder
+        setInterval(() => {
+            if (Date.now() - lastReminder >= reminderInterval) {
+                addMessage("⏰ Time to drink water! Stay hydrated! 💧", false);
+                lastReminder = Date.now();
+            }
+        }, 60000);
+
+        // Welcome message
+        setTimeout(() => {
+            addMessage("Hi! I'm your water reminder buddy! 💧 Type 'drank' when you drink water, or 'help' to see what I can do!", false);
+        }, 500);
+    </script>
+</body>
+</html>
